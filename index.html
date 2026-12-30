@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luyện Tập Từ Vựng Tiếng Anh</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col items-center py-8 px-4">
+
+  <div class="w-full max-w-2xl">
+    <!-- Header -->
+    <header class="text-center mb-6">
+      <h1 class="text-3xl font-bold text-indigo-700">Vocab Quiz</h1>
+      <p class="text-slate-500 text-sm mt-1">Luyện tập từ vựng theo từng Unit</p>
+    </header>
+
+    <!-- Màn hình 1: Chọn Unit & Chế độ -->
+    <section id="setup-screen" class="bg-white rounded-2xl shadow-md p-6 space-y-6">
+      <div>
+        <h2 class="text-lg font-semibold text-slate-700 mb-3">1. Chọn bài học (Unit)</h2>
+        <div id="unit-list" class="grid grid-cols-1 gap-3"></div>
+      </div>
+
+      <div>
+        <h2 class="text-lg font-semibold text-slate-700 mb-3">2. Chọn chế độ luyện tập</h2>
+        <div class="grid grid-cols-3 gap-3">
+          <button type="button" data-mode="en-vi" class="mode-btn border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-medium py-3 px-2 rounded-xl text-sm transition">
+            Anh → Việt
+          </button>
+          <button type="button" data-mode="vi-en" class="mode-btn border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-medium py-3 px-2 rounded-xl text-sm transition">
+            Việt → Anh
+          </button>
+          <button type="button" data-mode="mixed" class="mode-btn border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-medium py-3 px-2 rounded-xl text-sm transition">
+            Trộn lẫn
+          </button>
+        </div>
+      </div>
+
+      <button id="start-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3.5 rounded-xl shadow transition">
+        Bắt đầu làm bài
+      </button>
+    </section>
+
+    <!-- Màn hình 2: Làm bài -->
+    <section id="quiz-screen" class="hidden bg-white rounded-2xl shadow-md p-6 space-y-5">
+      <div class="flex items-center justify-between text-sm font-medium text-slate-500">
+        <span id="quiz-unit-title" class="text-indigo-600 font-semibold">Unit</span>
+        <div class="flex items-center gap-4">
+          <span id="timer-display" class="bg-slate-100 px-3 py-1 rounded-full text-slate-700 font-mono">00:00</span>
+          <span id="score-display" class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full">Điểm: 0</span>
+        </div>
+      </div>
+
+      <!-- Thanh tiến độ -->
+      <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+        <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="flex justify-between text-xs text-slate-400">
+        <span id="question-counter">Câu 1 / 10</span>
+        <span>Phím tắt: 1-4 chọn đáp án, Enter câu tiếp</span>
+      </div>
+
+      <!-- Câu hỏi -->
+      <div class="py-6 text-center bg-slate-50 rounded-xl border border-slate-100">
+        <p id="question-prompt" class="text-xs uppercase tracking-wider text-slate-400 mb-2">Chọn nghĩa đúng</p>
+        <h2 id="question-text" class="text-2xl sm:text-3xl font-bold text-slate-800 px-4">...</h2>
+      </div>
+
+      <!-- Đáp án -->
+      <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <!-- Phản hồi & Nút tiếp theo -->
+      <div class="flex items-center justify-between pt-2 min-h-[48px]">
+        <button id="quit-btn" class="text-sm text-slate-400 hover:text-slate-600">← Chọn Unit khác</button>
+        <button id="next-btn" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-xl transition">
+          Câu tiếp theo →
+        </button>
+      </div>
+    </section>
+
+    <!-- Màn hình 3: Kết quả -->
+    <section id="result-screen" class="hidden bg-white rounded-2xl shadow-md p-8 text-center space-y-6">
+      <h2 class="text-2xl font-bold text-slate-800">Hoàn thành bài tập!</h2>
+      
+      <div class="grid grid-cols-3 gap-4 py-4">
+        <div class="bg-indigo-50 p-4 rounded-xl">
+          <p class="text-xs text-indigo-500 font-medium uppercase">Điểm số</p>
+          <p id="final-score" class="text-2xl font-bold text-indigo-700 mt-1">0/0</p>
+        </div>
+        <div class="bg-emerald-50 p-4 rounded-xl">
+          <p class="text-xs text-emerald-500 font-medium uppercase">Chính xác</p>
+          <p id="final-percent" class="text-2xl font-bold text-emerald-700 mt-1">0%</p>
+        </div>
+        <div class="bg-amber-50 p-4 rounded-xl">
+          <p class="text-xs text-amber-500 font-medium uppercase">Thời gian</p>
+          <p id="final-time" class="text-2xl font-bold text-amber-700 mt-1">00:00</p>
+        </div>
+      </div>
+
+      <div id="wrong-review-container" class="hidden text-left bg-rose-50 border border-rose-100 rounded-xl p-4">
+        <h3 class="font-semibold text-rose-700 mb-2 text-sm">Các từ bạn trả lời sai:</h3>
+        <ul id="wrong-list" class="space-y-1 text-sm text-rose-600"></ul>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3 pt-2">
+        <button id="retry-wrong-btn" class="hidden bg-rose-600 hover:bg-rose-700 text-white font-medium px-5 py-2.5 rounded-xl transition">
+          Ôn lại câu sai
+        </button>
+        <button id="retry-all-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2.5 rounded-xl transition">
+          Làm lại Unit này
+        </button>
+        <button id="back-home-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-5 py-2.5 rounded-xl transition">
+          Chọn Unit khác
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Nhúng file dữ liệu data.js -->
+  <script src="data.js"></script>
+
+  <script>
+    // Kiểm tra dữ liệu từ data.js
+    if (typeof vocabUnits === "undefined" || !Array.isArray(vocabUnits)) {
+      alert("Không tìm thấy file data.js! Hãy đảm bảo data.js nằm cùng thư mục với index.html.");
+    }
+
+    // Trạng thái ứng dụng
+    let selectedUnitId = vocabUnits[0]?.id;
+    let selectedMode = "en-vi";
+    let currentUnitWords = [];
+    let questions = [];
+    let wrongWords = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+
+    // Elements
+    const setupScreen = document.getElementById("setup-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const unitListEl = document.getElementById("unit-list");
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    const startBtn = document.getElementById("start-btn");
+
+    const quizUnitTitle = document.getElementById("quiz-unit-title");
+    const timerDisplay = document.getElementById("timer-display");
+    const scoreDisplay = document.getElementById("score-display");
+    const progressBar = document.getElementById("progress-bar");
+    const questionCounter = document.getElementById("question-counter");
+    const questionPrompt = document.getElementById("question-prompt");
+    const questionText = document.getElementById("question-text");
+    const optionsContainer = document.getElementById("options-container");
+    const nextBtn = document.getElementById("next-btn");
+    const quitBtn = document.getElementById("quit-btn");
+
+    const finalScore = document.getElementById("final-score");
+    const finalPercent = document.getElementById("final-percent");
+    const finalTime = document.getElementById("final-time");
+    const wrongReviewContainer = document.getElementById("wrong-review-container");
+    const wrongList = document.getElementById("wrong-list");
+    const retryWrongBtn = document.getElementById("retry-wrong-btn");
+    const retryAllBtn = document.getElementById("retry-all-btn");
+    const backHomeBtn = document.getElementById("back-home-btn");
+
+    // Hàm tiện ích
+    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+    const formatTime = (sec) => {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    };
+
+    // Render danh sách Unit
+    function renderUnits() {
+      unitListEl.innerHTML = "";
+      vocabUnits.forEach((unit) => {
+        const isSelected = unit.id === selectedUnitId;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `text-left p-4 rounded-xl border-2 transition ${
+          isSelected
+            ? "border-indigo-600 bg-indigo-50"
+            : "border-slate-200 hover:border-indigo-300 bg-white"
+        }`;
+        card.innerHTML = `
+          <div class="flex justify-between items-center">
+            <span class="font-semibold ${isSelected ? "text-indigo-700" : "text-slate-800"}">${unit.title}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${unit.words.length} từ</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">${unit.description || ""}</p>
+        `;
+        card.onclick = () => {
+          selectedUnitId = unit.id;
+          renderUnits();
+        };
+        unitListEl.appendChild(card);
+      });
+    }
+
+    // Chọn chế độ
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedMode = btn.dataset.mode;
+        modeBtns.forEach((b) => {
+          b.className =
+            b.dataset.mode === selectedMode
+              ? "mode-btn border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-medium py-3 px-2 rounded-xl text-sm transition"
+              : "mode-btn border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-medium py-3 px-2 rounded-xl text-sm transition";
+        });
+      });
+    });
+
+    // Bắt đầu bài tập
+    function startQuiz(wordPool = null) {
+      const unit = vocabUnits.find((u) => u.id === selectedUnitId);
+      if (!unit) return;
+
+      currentUnitWords = unit.words;
+      const targetWords = wordPool || unit.words;
+
+      if (targetWords.length === 0) {
+        alert("Unit này chưa có từ vựng nào!");
+        return;
+      }
+
+      quizUnitTitle.textContent = wordPool ? `${unit.title} (Ôn lại)` : unit.title;
+      questions = shuffle(targetWords);
+      wrongWords = [];
+      currentIndex = 0;
+      score = 0;
+      secondsElapsed = 0;
+
+      timerDisplay.textContent = "00:00";
+      scoreDisplay.textContent = "Điểm: 0";
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        timerDisplay.textContent = formatTime(secondsElapsed);
+      }, 1000);
+
+      setupScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+
+      renderQuestion();
+    }
+
+    // Hiển thị câu hỏi
+    function renderQuestion() {
+      answered = false;
+      nextBtn.classList.add("hidden");
+      optionsContainer.innerHTML = "";
+
+      const item = questions[currentIndex];
+      const isEnToVi =
+        selectedMode === "en-vi"
+          ? true
+          : selectedMode === "vi-en"
+          ? false
+          : Math.random() < 0.5;
+
+      questionCounter.textContent = `Câu ${currentIndex + 1} / ${questions.length}`;
+      progressBar.style.width = `${(currentIndex / questions.length) * 100}%`;
+
+      questionPrompt.textContent = isEnToVi
+        ? "Chọn nghĩa tiếng Việt đúng"
+        : "Chọn từ / cụm từ tiếng Anh đúng";
+      questionText.textContent = isEnToVi ? item.en : item.vi;
+
+      // Tạo 3 đáp án nhiễu từ toàn bộ từ trong Unit hiện tại
+      const correctAnswer = isEnToVi ? item.vi : item.en;
+      const otherWords = currentUnitWords.filter((w) => w.en !== item.en);
+      const distractors = shuffle(otherWords)
+        .slice(0, 3)
+        .map((w) => (isEnToVi ? w.vi : w.en));
+
+      const choices = shuffle([correctAnswer, ...distractors]);
+
+      choices.forEach((choice, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.answer = choice;
+        btn.className =
+          "option-btn text-left p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 transition font-medium text-slate-700 flex items-center gap-3";
+        btn.innerHTML = `
+          <span class="w-7 h-7 flex items-center justify-center rounded-lg bg-slate-100 text-slate-500 text-xs font-bold shrink-0">${idx + 1}</span>
+          <span>${choice}</span>
+        `;
+        btn.onclick = () => handleAnswer(btn, choice, correctAnswer, item);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    // Xử lý chọn đáp án
+    function handleAnswer(selectedBtn, chosen, correct, item) {
+      if (answered) return;
+      answered = true;
+
+      const allBtns = optionsContainer.querySelectorAll(".option-btn");
+      allBtns.forEach((btn) => {
+        btn.disabled = true;
+        btn.classList.remove("hover:border-indigo-400", "hover:bg-indigo-50");
+        if (btn.dataset.answer === correct) {
+          btn.classList.remove("border-slate-200");
+          btn.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-800");
+        }
+      });
+
+      if (chosen === correct) {
+        score++;
+        scoreDisplay.textContent = `Điểm: ${score}`;
+      } else {
+        selectedBtn.classList.remove("border-slate-200");
+        selectedBtn.classList.add("border-rose-500", "bg-rose-50", "text-rose-800");
+        wrongWords.push(item);
+      }
+
+      nextBtn.textContent =
+        currentIndex === questions.length - 1 ? "Xem kết quả →" : "Câu tiếp theo →";
+      nextBtn.classList.remove("hidden");
+    }
+
+    function nextQuestion() {
+      if (!answered) return;
+      currentIndex++;
+      if (currentIndex < questions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      clearInterval(timerInterval);
+      progressBar.style.width = "100%";
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+
+      const percent = Math.round((score / questions.length) * 100);
+      finalScore.textContent = `${score}/${questions.length}`;
+      finalPercent.textContent = `${percent}%`;
+      finalTime.textContent = formatTime(secondsElapsed);
+
+      if (wrongWords.length > 0) {
+        wrongReviewContainer.classList.remove("hidden");
+        retryWrongBtn.classList.remove("hidden");
+        wrongList.innerHTML = wrongWords
+          .map((w) => `<li>• <strong>${w.en}</strong> — ${w.vi}</li>`)
+          .join("");
+      } else {
+        wrongReviewContainer.classList.add("hidden");
+        retryWrongBtn.classList.add("hidden");
+      }
+    }
+
+    function goHome() {
+      clearInterval(timerInterval);
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      setupScreen.classList.remove("hidden");
+    }
+
+    // Sự kiện nút bấm
+    startBtn.addEventListener("click", () => startQuiz());
+    nextBtn.addEventListener("click", nextQuestion);
+    quitBtn.addEventListener("click", goHome);
+    backHomeBtn.addEventListener("click", goHome);
+    retryAllBtn.addEventListener("click", () => startQuiz());
+    retryWrongBtn.addEventListener("click", () => startQuiz(wrongWords));
+
+    // Phím tắt 1-4 và Enter
+    document.addEventListener("keydown", (e) => {
+      if (quizScreen.classList.contains("hidden")) return;
+      if (["1", "2", "3", "4"].includes(e.key) && !answered) {
+        const idx = parseInt(e.key, 10) - 1;
+        const btns = optionsContainer.querySelectorAll(".option-btn");
+        if (btns[idx]) btns[idx].click();
+      } else if (e.key === "Enter" && answered) {
+        nextQuestion();
+      }
+    });
+
+    // Khởi tạo
+    renderUnits();
+  </script>
+</body>
+</html>
